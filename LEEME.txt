@@ -1,0 +1,18 @@
+BUSCADOR DE ALEACIONES DE ALTA ENTROPIA (Etapa 3, Ingenieria de Materiales)
+
+Como abrirlo
+  En linea: https://iterat1v.github.io/Herramienta_HEA/
+  En la computadora: doble clic en Abrir_buscador.bat (necesita Python, no necesita internet)
+
+Archivos
+  index.html    las 6 pestanas
+  estilos.css   colores y diseno
+  programa.py   toda la logica en Python (corre en la pagina con Brython)
+  datos.json    Dataset 3 ya limpio (1,527 registros)
+  abrir.py      abre la pagina en la computadora
+  lib/          Brython 3.13 (https://brython.info, licencia BSD)
+
+Ideas clave
+  Tabor: YS = HV * 9.807 / 3
+  VEC = promedio de electrones de valencia; Guo (2011): >=8 FCC, <6.87 BCC
+  Temperatura ambiente = entre 15 y 30 C

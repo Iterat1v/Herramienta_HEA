@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buscador de Aleaciones de Alta Entropía</title>
+  <link rel="stylesheet" href="estilos.css?v=3">
+</head>
+<body>
+
+
+<header class="titulo">
+  <div class="orbe" aria-hidden="true"><i></i><i></i><i></i></div>
+  <h1>Buscador de Aleaciones de Alta Entropía</h1>
+  <p>Ingeniería de Materiales · Etapa 3 · Dataset 3 (Borg et al., 2020)</p>
+</header>
+
+<!-- Menu: cada boton abre una pestana (ver mostrar_pestana en programa.py) -->
+<nav id="menu">
+  <button data-pestana="inicio">Inicio</button>
+  <button data-pestana="buscar">Buscar aleación</button>
+  <button data-pestana="calculadora">Calculadoras</button>
+  <button data-pestana="graficas">Gráficas</button>
+  <button data-pestana="tabla">Tabla de datos</button>
+  <button data-pestana="conclusiones">Conclusiones</button>
+</nav>
+
+<main>
+
+  <!-- ============ INICIO ============ -->
+  <section id="inicio" class="pestana">
+    <h2>¿Para qué sirve esta herramienta?</h2>
+    <div class="caja">
+      <p><b>Problema.</b> Elegir una aleación de alta entropía (HEA) para una aplicación obliga a revisar decenas de artículos, porque cada uno reporta unas cuantas aleaciones y con propiedades distintas.</p>
+      <p><b>Para quién.</b> Estudiantes e investigadores de Ingeniería de Materiales que quieran partir de una resistencia, una dureza o una densidad y ver qué aleaciones ya se han fabricado y medido.</p>
+      <p><b>Qué hace.</b></p>
+      <ul>
+        <li><b>Buscar aleación:</b> filtra por esfuerzo de cedencia (YS), dureza, densidad, fase y tipo de ensayo.</li>
+        <li><b>Calculadoras:</b> con una fórmula (por ejemplo CoCrFeMnNi) calcula el VEC y anticipa la fase; con una dureza estima el YS con la regla de Tabor.</li>
+        <li><b>Gráficas:</b> YS por familia de fases, dureza contra YS y VEC contra YS.</li>
+        <li><b>Tabla de datos:</b> todos los registros, con buscador y descarga en CSV.</li>
+      </ul>
+      <p class="nota">Los datos son los del Dataset 3 que limpiamos en las etapas 1 y 2 del proyecto. Cada registro tiene el DOI del artículo de donde salió.</p>
+    </div>
+
+    <div class="cifras" id="cifras-inicio"></div>
+
+    <div class="caja">
+      <h3>Qué se limpió del archivo original (etapa 1)</h3>
+      <ul>
+        <li>Se quitaron 18 filas idénticas que el índice disfrazaba: 1,545 → 1,527 registros.</li>
+        <li>Había fórmulas repetidas escritas de varias formas (CoCrFeMnNi aparecía de cinco maneras): 672 fórmulas → 629 aleaciones distintas.</li>
+        <li>Las etiquetas de fase (118 escritas distinto) se agruparon en 6 familias para poder compararlas.</li>
+        <li>Valores como «&gt;50» o «±» venían como texto; se guardó aparte qué tipo de dato era.</li>
+        <li>141 filas no traen fase. No se rellenaron: quedan como «Sin dato».</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ BUSCAR ============ -->
+  <section id="buscar" class="pestana">
+    <h2>Buscar aleación</h2>
+    <div class="caja">
+      <p class="nota">Deja vacío lo que no te importe. Se muestran las 50 mejores que cumplan todo lo que pongas.</p>
+      <div class="formulario">
+        <label class="campo">YS mínimo (MPa)<input type="number" id="b-ys" placeholder="ej. 800"></label>
+        <label class="campo">Dureza mínima (HV)<input type="number" id="b-hv" placeholder="ej. 300"></label>
+        <label class="campo">Densidad máxima (g/cm³)<input type="number" id="b-rho" step="0.1" placeholder="ej. 8"></label>
+        <label class="campo">Familia de fases
+          <select id="b-fam"><option value="">Todas</option></select>
+        </label>
+        <label class="campo">Tipo de ensayo
+          <select id="b-ens">
+            <option value="">Cualquiera</option>
+            <option value="Tensión">Tensión</option>
+            <option value="Compresión">Compresión</option>
+          </select>
+        </label>
+        <label class="campo">Contiene elementos
+          <input type="text" id="b-elem" placeholder="ej. Al, Ti">
+        </label>
+        <label class="campo">Ordenar por
+          <select id="b-orden">
+            <option value="ys">YS (mayor primero)</option>
+            <option value="hv">Dureza (mayor primero)</option>
+            <option value="rho">Densidad (menor primero)</option>
+          </select>
+        </label>
+        <label class="campo"><span><input type="checkbox" id="b-amb" checked style="min-width:0"> Solo temperatura ambiente</span></label>
+        <button class="boton" id="b-boton">Buscar</button>
+        <button class="boton gris" id="b-limpiar">Limpiar</button>
+      </div>
+    </div>
+
+    <div class="caja">
+      <p id="b-resumen" class="nota">Aún no has buscado nada.</p>
+      <div class="detalle" id="detalle"></div>
+      <div class="contenedor-tabla"><table id="b-tabla"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ CALCULADORAS ============ -->
+  <section id="calculadora" class="pestana">
+    <h2>Calculadoras</h2>
+
+    <div class="caja">
+      <h3>1. VEC y fase probable</h3>
+      <p class="nota">El VEC es el promedio de electrones de valencia por átomo. Según Guo et al. (2011): si VEC ≥ 8 la fase suele ser FCC; si VEC &lt; 6.87, BCC; en medio, mezcla. Escribe la fórmula con los subíndices tal cual (Al0.5CoCrFeNi).</p>
+      <div class="formulario">
+        <label class="campo">Fórmula<input type="text" id="c-formula" value="CoCrFeMnNi" size="22"></label>
+        <button class="boton" id="c-vec-boton">Calcular</button>
+      </div>
+      <div id="c-vec-salida"></div>
+    </div>
+
+    <div class="caja">
+      <h3>2. Estimar el YS con la dureza (regla de Tabor)</h3>
+      <p class="nota">Tabor: YS ≈ HV · 9.807 / 3. En las HEA no acierta igual en todas las familias, por eso también se da un valor corregido con la razón mediana que salió de los datos de cada familia.</p>
+      <div class="formulario">
+        <label class="campo">Dureza (HV)<input type="number" id="t-hv" value="400"></label>
+        <label class="campo">Familia
+          <select id="t-fam"></select>
+        </label>
+        <button class="boton" id="t-boton">Calcular</button>
+      </div>
+      <div id="t-salida"></div>
+    </div>
+  </section>
+
+  <!-- ============ GRAFICAS ============ -->
+  <section id="graficas" class="pestana">
+    <h2>Gráficas</h2>
+    <p class="nota">Todas usan solo registros a temperatura ambiente. Pasa el mouse sobre un punto para ver qué aleación es.</p>
+
+    <div class="caja">
+      <h3>YS mediano por familia de fases</h3>
+      <canvas id="g-barras"></canvas>
+      <div class="punto-info" id="g-barras-info"></div>
+    </div>
+
+    <div class="caja">
+      <h3>Dureza contra YS</h3>
+      <p class="nota">La línea blanca es la regla de Tabor (YS = HV·9.807/3). Los puntos debajo de la línea son aleaciones donde Tabor sobreestima el YS.</p>
+      <canvas id="g-tabor"></canvas>
+      <div class="leyenda" id="g-tabor-ley"></div>
+      <div class="punto-info" id="g-tabor-info"></div>
+      <h3 style="margin-top:14px">Razón YS ÷ Tabor por familia</h3>
+      <p class="nota">Vale 1 si Tabor acierta y menos de 1 si sobreestima.</p>
+      <div class="contenedor-tabla"><table id="g-razones"></table></div>
+    </div>
+
+    <div class="caja">
+      <h3>VEC contra YS</h3>
+      <p class="nota">Líneas punteadas en VEC = 6.87 y VEC = 8 (límites de Guo et al.).</p>
+      <canvas id="g-vec"></canvas>
+      <div class="leyenda" id="g-vec-ley"></div>
+      <div class="punto-info" id="g-vec-info"></div>
+    </div>
+  </section>
+
+  <!-- ============ TABLA ============ -->
+  <section id="tabla" class="pestana">
+    <h2>Tabla de datos</h2>
+    <div class="caja">
+      <div class="formulario">
+        <label class="campo">Buscar por fórmula<input type="text" id="d-texto" placeholder="ej. CoCrNi"></label>
+        <label class="campo">Familia
+          <select id="d-fam"><option value="">Todas</option></select>
+        </label>
+        <button class="boton" id="d-csv">Descargar lo filtrado (CSV)</button>
+      </div>
+    </div>
+    <div class="caja">
+      <p id="d-resumen" class="nota"></p>
+      <div class="contenedor-tabla"><table id="d-tabla"></table></div>
+      <div class="paginas">
+        <button class="boton gris" id="d-ant">← Anterior</button>
+        <span id="d-pagina"></span>
+        <button class="boton gris" id="d-sig">Siguiente →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CONCLUSIONES ============ -->
+  <section id="conclusiones" class="pestana">
+    <h2>Conclusiones</h2>
+    <div class="caja">
+      <ol class="conclusiones">
+        <li><b>La estructura separa la resistencia.</b> Las BCC/B2 tienen un YS mediano de 1,253 MPa contra 387 MPa de las FCC, unas 3.3 veces más (IC 95 % de 2.5 a 4.1).</li>
+        <li><b>El VEC indica la fase, no la resistencia.</b> La correlación con el YS es −0.56 en general, pero baja a −0.19 dentro de las FCC.</li>
+        <li><b>Tabor sirve en BCC/B2 y falla en FCC.</b> La razón YS÷Tabor es 0.91 en BCC/B2 y 0.52 en FCC. Una explicación es que las FCC se endurecen mucho al deformarse, pero sin curvas esfuerzo-deformación eso es una interpretación y no una prueba.</li>
+        <li><b>Una sola variable no basta.</b> Una relación que se ve bien en general puede esconder dos poblaciones distintas.</li>
+      </ol>
+    </div>
+    <div class="caja">
+      <h3>Limitaciones</h3>
+      <ul>
+        <li>Es asociación, no causalidad: fase, composición y proceso van juntos.</li>
+        <li>Cada artículo usó su equipo, su velocidad de deformación y su criterio para medir el YS.</li>
+        <li>Solo están las aleaciones que salieron bien (sesgo de publicación).</li>
+        <li>La dureza y el YS no siempre vienen de la misma probeta.</li>
+        <li>La herramienta busca entre aleaciones ya medidas; no predice propiedades de aleaciones nuevas.</li>
+      </ul>
+    </div>
+    <div class="caja referencias">
+      <h3>Referencias</h3>
+      <p>Borg, C. K. H. et al. (2020). Expanded dataset of mechanical properties and observed phases of multi-principal element alloys. <i>Scientific Data, 7</i>, 430. <a href="https://doi.org/10.1038/s41597-020-00768-9" target="_blank">doi:10.1038/s41597-020-00768-9</a></p>
+      <p>Guo, S., Ng, C., Lu, J., &amp; Liu, C. T. (2011). Effect of valence electron concentration on stability of fcc or bcc phase in high entropy alloys. <i>J. Appl. Phys., 109</i>, 103505. <a href="https://doi.org/10.1063/1.3587228" target="_blank">doi:10.1063/1.3587228</a></p>
+      <p>Zhang, P., Li, S. X., &amp; Zhang, Z. F. (2011). General relationship between strength and hardness. <i>Mater. Sci. Eng. A, 529</i>, 62–73. <a href="https://doi.org/10.1016/j.msea.2011.08.061" target="_blank">doi:10.1016/j.msea.2011.08.061</a></p>
+      <p>Cahoon, J. R., Broughton, W. H., &amp; Kutzak, A. R. (1971). The determination of yield strength from hardness measurements. <i>Metall. Trans., 2</i>, 1979–1983. <a href="https://doi.org/10.1007/bf02913433" target="_blank">doi:10.1007/bf02913433</a></p>
+      <p>George, E. P., Raabe, D., &amp; Ritchie, R. O. (2019). High-entropy alloys. <i>Nat. Rev. Mater., 4</i>, 515–534. <a href="https://doi.org/10.1038/s41578-019-0121-4" target="_blank">doi:10.1038/s41578-019-0121-4</a></p>
+    </div>
+  </section>
+
+</main>
+
+<footer>Ingeniería de Materiales · Etapa 3 · Herramienta de software · Datos: Borg et al. (2020)</footer>
+
+<!-- Brython: deja correr Python en la pagina -->
+<script src="lib/brython.min.js"></script>
+<script src="lib/brython_stdlib.js"></script>
+<script type="text/python" src="programa.py?v=3"></script>
+</body>
+</html>
